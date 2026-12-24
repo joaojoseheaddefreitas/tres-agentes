@@ -1,0 +1,1 @@
+{ "name": "tres-agentes-cairo", "version": "2.0.0", "private": true, "type": "module", "dependencies": { "msedge-tts": "2.1.1" } }

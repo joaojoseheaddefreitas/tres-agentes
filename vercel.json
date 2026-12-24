@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/santerini", "destination": "/index.html" },
+    { "source": "/cairo", "destination": "/index.html" },
+    { "source": "/loja", "destination": "/index.html" }
+  ]
+}
