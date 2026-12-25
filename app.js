@@ -248,6 +248,13 @@ function iniciar() {
   $('#nome').textContent = empresa.nome; $('#cargo').textContent = TELA[tipo].cargo; $('.dono').hidden = !dono; document.body.classList.add('cliente');
   const botao = (texto, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = texto; b.onclick = fn; return b; };
   $('#sugestoes').replaceChildren(botao('📖 ' + TELA[tipo].ver, mostrarItens), ...TELA[tipo].chips.map(c => botao(c, () => enviar(c))));
+  // Seletor dos 3 agentes: some nos links de presente/cliente (com #c=).
+  $('#agentes').hidden = !dono && location.hash.startsWith('#c=');
+  for (const a of document.querySelectorAll('#agentes a')) {
+    const t = a.pathname.slice(1);
+    a.href = '/' + t + (dono ? '?dono' : '');
+    if (t === tipo) a.setAttribute('aria-current', 'page');
+  }
   $('#cairo-l').textContent = ''; $('#cj-ac').replaceChildren(); msg('a', saudacao()); marcar();
   estado('Toque no botão dourado para me ouvir');
   if (!SR) { $('#cj-mic').hidden = $('#cj-conv').hidden = true; }
