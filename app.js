@@ -194,20 +194,21 @@ function novaFala(){
     },
     fecha:function(){cadeia.then(function(){
       if(meu!==sessao)return;falando=false;$('#cj-orb').classList.remove('fala');
-      if(conversa&&aberto)setTimeout(function(){if(meu===sessao&&conversa&&aberto)mic()},300);
+      if(conversa&&aberto&&!cutucado)aguardar();
+      if(conversa&&aberto)setTimeout(function(){if(meu===sessao&&conversa&&aberto)mic()},700);
     })}
   };
 }
 function mic(){
   if(!SR||ouvindo||ocupado||!aberto||falando)return;calaVoz();
-  try{rec=new SR();rec.lang=lang;rec.interimResults=true;rec.continuous=false;var fin='';
-    rec.onstart=function(){sessaoAudio('play-and-record');falhasMic=0;ouvindo=true;estado('Estou ouvindo…');var o=$('#cj-orb');if(o)o.classList.add('on');var b=$('#cj-mic');if(b)b.classList.add('on')};
-    rec.onresult=function(e){var t='';for(var i=e.resultIndex;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=t}var inp=$('#cj-in');if(inp)inp.value=t};
+  try{rec=new SR();rec.lang=lang;rec.interimResults=true;rec.continuous=false;var fin='',ouvido='',pausa,este=rec;
+    rec.onstart=function(){falhasMic=0;ouvindo=true;estado('Estou ouvindo…');var o=$('#cj-orb');if(o)o.classList.add('on');var b=$('#cj-mic');if(b)b.classList.add('on')};
+    rec.onresult=function(e){clearTimeout(relogio);var t='';for(var i=0;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=t}ouvido=t;var inp=$('#cj-in');if(inp)inp.value=t;clearTimeout(pausa);pausa=setTimeout(function(){try{este.stop()}catch(x){}},1800)};
     rec.onerror=function(e){ouvindo=false;sessaoAudio('playback');if(e.error!=='no-speech'&&e.error!=='aborted'&&(e.error==='not-allowed'||e.error==='service-not-allowed'||++falhasMic>=3))setTimeout(semVoz,0);var b=$('#cj-mic');if(b)b.classList.remove('on');if(e.error==='not-allowed'||e.error==='service-not-allowed'){conversa=false;var c=$('#cj-conv');if(c)c.classList.remove('on');msg('e','Permita o uso do microfone no navegador para falar com o CAIRO.')}};
-    rec.onend=function(){ouvindo=false;sessaoAudio('playback');var o=$('#cj-orb');if(o)o.classList.remove('on');estado('Toque para falar');var b=$('#cj-mic');if(b)b.classList.remove('on');var inp=$('#cj-in');var t=(fin||'').trim();if(t&&aberto){if(inp)inp.value='';enviar(t)}else if(conversa&&aberto&&!ocupado)setTimeout(mic,400)};
+    rec.onend=function(){clearTimeout(pausa);if(este!==rec||este.descarta)return;ouvindo=false;sessaoAudio('playback');var o=$('#cj-orb');if(o)o.classList.remove('on');estado('Toque para falar');var b=$('#cj-mic');if(b)b.classList.remove('on');var inp=$('#cj-in');var t=(fin||ouvido).trim();if(t&&aberto){if(inp)inp.value='';enviar(t)}else if(conversa&&aberto&&!ocupado)setTimeout(mic,800)};
     sessaoAudio('auto');rec.start()}catch(e){ouvindo=false;sessaoAudio('playback')}
 }
-function paraMic(){try{rec&&rec.stop()}catch(e){}ouvindo=false;var b=$('#cj-mic');if(b)b.classList.remove('on');var o=$('#cj-orb');if(o)o.classList.remove('on')}
+function paraMic(){try{if(rec){rec.descarta=true;rec.abort()}}catch(e){}ouvindo=false;var b=$('#cj-mic');if(b)b.classList.remove('on');var o=$('#cj-orb');if(o)o.classList.remove('on')}
 
 
 /* ── conversa com a IA ── */
@@ -233,7 +234,7 @@ async function enviar(txt) {
       const resumo = pedido[1].trim(); conversa = false; marcar();
       acao(empresa.whatsapp ? '📲 Enviar pelo WhatsApp' : '📋 Copiar resumo do pedido', () => whats(resumo));
     }
-    falarTudo(fala); if (!pedido) aguardar();
+    falarTudo(fala);
   } catch (e) {
     if (atual !== mensagens) return;
     esp.className = 'mg e'; esp.textContent = e.name === 'TimeoutError' ? 'A resposta demorou. Toque em enviar para tentar de novo.' : e.message;
@@ -256,7 +257,6 @@ function atender() {
   $('#cj-orb').textContent = '🎙️'; $('#cj-orb').setAttribute('aria-label', 'Falar com o Cairo');
   destrava(); apresentado = true; voz = true; conversa = !!SR; falhasMic = 0; estado('Conectando…');
   if (!ouviu) apresentar(); else if (!falando) mic();
-  aguardar();
   if (!SR) semVoz();
 }
 function marcar() { $('#cj-conv').classList.toggle('on', conversa); $('#cj-voz').classList.toggle('on', voz); }
@@ -315,12 +315,12 @@ $('#cairo-m .cj').addEventListener('click', e => {
   if (!emLigacao()) return atender();
   if (SR && apresentado && !ouvindo && !falando && !ocupado) { destrava(); conversa = true; marcar(); mic(); }
 });
-$('#cj-mic').onclick = () => { if (ouvindo) { conversa = false; marcar(); paraMic(); } else { calaVoz(); mic(); } };
+$('#cj-mic').onclick = () => { if (ouvindo) { conversa = false; marcar(); try { rec.stop(); } catch {} } else { calaVoz(); mic(); } };
 $('#cj-conv').onclick = () => { conversa = !conversa; if (conversa) { voz = true; calaVoz(); mic(); } else paraMic(); marcar(); };
 $('#cj-voz').onclick = () => { voz = !voz; if (!voz) calaVoz(); marcar(); };
 $('#cj-wa').onclick = $('#fechar-wa').onclick = () => whats('');
 $('#cj-nova').onclick = () => iniciar();
-$('#cj-in').onfocus = () => { conversa = false; marcar(); try { rec && rec.abort(); } catch {} calaVoz(); clearTimeout(relogio); };
+$('#cj-in').onfocus = () => { conversa = false; marcar(); paraMic(); calaVoz(); clearTimeout(relogio); };
 $('#cj-go').onclick = () => { conversa = false; marcar(); enviar($('#cj-in').value); };
 $('#cj-in').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#cj-go').click(); } };
 $('#editar').onclick = () => {
