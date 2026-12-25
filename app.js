@@ -8,22 +8,26 @@ const PADROES = {
     whatsapp: '', saudacao: `${OLA}! Seja muito bem-vindo à Casa Santerini. Eu sou o Cairo, seu maître. É um prazer receber você. Posso sugerir um prato especial, ou você prefere reservar uma mesa?`
   },
   cairo: {
-    nome: 'CAIRO — Vendas e Eventos',
-    sobre: 'Vendas, eventos e promoções.',
-    itens: `[Eventos]
+    nome: 'CAIRO — Hotelaria, Bares e Restaurantes',
+    sobre: 'Hotéis, bares e restaurantes.',
+    itens: `[Eventos e pacotes]
 Aniversário — sob consulta
 Confraternização — sob consulta
 Grupos — sob consulta
-Evento corporativo — sob consulta`,
-    whatsapp: '', saudacao: `${OLA}! Eu sou o Cairo. Cuido das promoções e organizo aniversários, confraternizações e eventos de empresas. O que você quer comemorar?`
+Evento corporativo — sob consulta
+Pacote especial — sob consulta`,
+    whatsapp: '', saudacao: `${OLA}! Seja muito bem-vindo. Aqui é o Cairo. Com quem eu tenho o prazer de falar?`
   },
   loja: {
     nome: 'Minha Empresa',
-    sobre: 'Loja, clínica ou prestador de serviço. (Descreva o ramo, horários e pagamento.)',
-    itens: `Produto ou serviço A — R$ 100
-Produto ou serviço B — R$ 180
-Avaliação ou orçamento — gratuito`,
-    whatsapp: '', saudacao: `${OLA}! Seja muito bem-vindo. Eu sou o Cairo, seu consultor. O que você está procurando hoje?`
+    sobre: 'Multiprodutos e prestação de serviços.',
+    itens: `[Serviços]
+Serviço A — R$ 180
+Manutenção ou instalação — sob consulta
+Visita técnica — sob consulta
+[Produtos]
+Produto B — R$ 100`,
+    whatsapp: '', saudacao: `${OLA}! Seja muito bem-vindo. Aqui é o Cairo. Com quem eu tenho o prazer de falar?`
   }
 };
 
@@ -50,13 +54,13 @@ const link = async paraDono => `${location.origin}/${tipo}${paraDono ? '?dono' :
 
 const TELA = {
   santerini: { cargo: 'Maître virtual', ver: 'Ver cardápio', chips: ['O que o chef sugere?', 'Harmonize um vinho', 'Quero reservar uma mesa', 'Fazer um pedido'] },
-  cairo: { cargo: 'Vendas e Eventos', ver: 'Ver ofertas', chips: ['Quais são as promoções?', 'Quero fazer um aniversário', 'Confraternização da empresa', 'Reserva para grupo'] },
-  loja: { cargo: 'Consultor de vendas', ver: 'Ver ofertas', chips: ['Quais são as ofertas?', 'Quanto custa?', 'Quero agendar'] }
+  cairo: { cargo: 'Hotelaria, bares e restaurantes', ver: 'Ver ofertas', chips: ['Quais são as promoções?', 'Quero fazer um aniversário', 'Confraternização da empresa', 'Reserva para grupo'] },
+  loja: { cargo: 'Vendedor 24h', ver: 'Ver catálogo', chips: ['Quais serviços vocês fazem?', 'Quero um orçamento', 'Condições de pagamento', 'Prazo de entrega'] }
 };
-const RAMO = { santerini: 'Restaurante', cairo: 'Restaurante', loja: 'Loja' };
-const perfil = () => tipo === 'cairo' ? 'cairo' : empresa.ramo === 'Restaurante' ? 'santerini' : 'loja';
+const RAMOS = { santerini: ['Restaurante'], cairo: ['Hotel', 'Bar', 'Restaurante'], loja: ['Prestação de serviços', 'Indústria', 'Comércio', 'Distribuidor', 'Loja', 'Clínica'] };
+const perfil = () => tipo;
 const saudacao = () => empresa.nome === PADROES[tipo].nome ? PADROES[tipo].saudacao
-  : `${OLA}! Aqui é o Cairo, do atendimento de ${empresa.nome}. Posso falar das promoções de hoje ou ajudar com o seu pedido ou evento?`;
+  : `${OLA}! Seja muito bem-vindo. Aqui é o Cairo, do atendimento de ${empresa.nome}. Com quem eu tenho o prazer de falar?`;
 
 
 var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -95,7 +99,7 @@ function aguardar() {
   relogio = setTimeout(() => {
     if (cutucado || ocupado || falando || !emLigacao() || document.hidden || $('#cj-in').value || document.querySelector('dialog[open]')) return;
     cutucado = true; paraMic();
-    const t = { santerini: 'Se quiser, posso sugerir uma entrada e uma bebida para começar. O que você prefere?', cairo: 'Se quiser, já monto uma proposta para o seu evento. Para quantas pessoas seria?', loja: 'Posso ajudar a escolher. O que você está procurando resolver hoje?' }[perfil()];
+    const t = { santerini: 'Se quiser, posso sugerir uma entrada e uma bebida para começar. O que você prefere?', cairo: 'Se quiser, já monto uma proposta para o seu evento. Para quantas pessoas seria?', loja: 'Se quiser, já preparo um orçamento. Qual produto ou serviço e em que quantidade?' }[perfil()];
     msg('a', t); mensagens.push({ de: 'agente', texto: t }); falarTudo(t);
   }, 30000);
 }
@@ -254,6 +258,7 @@ function iniciar() {
   const botao = (texto, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = texto; b.onclick = fn; return b; };
   $('#sugestoes').replaceChildren(botao('📖 ' + TELA[perfil()].ver, mostrarItens), ...TELA[perfil()].chips.map(c => botao(c, () => enviar(c))));
   // Seletor dos 3 agentes: some nos links de presente/cliente (com #c=).
+  $('#ficha').elements.ramo.replaceChildren(...RAMOS[tipo].map(r => new Option(r)));
   $('#agentes').hidden = location.hash.startsWith('#c=');
   for (const a of document.querySelectorAll('#agentes a')) {
     const t = a.pathname.slice(1);
@@ -305,6 +310,7 @@ $('#cj-go').onclick = () => { conversa = false; marcar(); enviar($('#cj-in').val
 $('#cj-in').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#cj-go').click(); } };
 $('#editar').onclick = () => {
   conversa = false; calaVoz(); paraMic(); clearTimeout(relogio); marcar();
+  $('#ficha').elements.ramo.replaceChildren(...RAMOS[tipo].map(r => new Option(r)));
   for (const campo of ['nome', 'ramo', 'endereco', 'horario', 'sobre', 'itens', 'campanhas', 'comportamento', 'descontos', 'whatsapp']) $('#ficha').elements[campo].value = empresa[campo] || '';
   $('#painel').returnValue = ''; $('#painel').showModal();
 };
@@ -363,7 +369,7 @@ $('#organizar').onclick = async () => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) { conversa = false; marcar(); calaVoz(); paraMic(); } });
 
 async function carregar() {
-  empresa = { endereco: '', horario: '', campanhas: '', ramo: RAMO[tipo], comportamento: '', descontos: '', ...PADROES[tipo] }; delete empresa.saudacao;
+  empresa = { endereco: '', horario: '', campanhas: '', ramo: RAMOS[tipo][0], comportamento: '', descontos: '', ...PADROES[tipo] }; delete empresa.saudacao;
   try {
     const h = location.hash.match(/^#c=(.+)$/);
     const salvo = h ? await descompactar(h[1]) : JSON.parse(localStorage.getItem(guarda));

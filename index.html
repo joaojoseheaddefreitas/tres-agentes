@@ -43,7 +43,7 @@ body.cliente:not(.em-ligacao) #cairo-m .orb,#cairo-m .orb{background:#c9a227!imp
 </head>
 <body>
 <div id="cairo-m"><div class="cj txt">
-<nav id="agentes" aria-label="Escolher agente"><a href="/santerini">Santerini</a><a href="/cairo">CAIRO</a><a href="/loja">Loja</a></nav>
+<nav id="agentes" aria-label="Escolher agente"><a href="/santerini">Santerini</a><a href="/cairo">Hotel e Bar</a><a href="/loja">Serviços e Produtos</a></nav>
 <div class="ch"><span>🤖 CAIRO</span><small><span id="nome"></span><br><span id="cargo"></span></small><button type="button" id="editar" hidden>⚙️ Configurar / Alimentar Agente</button></div>
 <button type="button" class="orb" id="cj-orb" aria-label="Ouvir e falar com o Cairo">🎙️</button><p class="st" id="cairo-st" aria-live="polite"></p><div class="ac" id="cj-ac"></div>
 <div class="cl" id="cairo-l"></div><div id="sugestoes"></div>
@@ -61,8 +61,8 @@ body.cliente:not(.em-ligacao) #cairo-m .orb,#cairo-m .orb{background:#c9a227!imp
     <label>Pagamento, reserva, entrega e outras regras<textarea name="sobre" rows="5" maxlength="3000" placeholder="Pix, cartão, regras de reserva e de entrega."></textarea></label>
     <label>📷 Foto ou PDF do cardápio (só para leitura, a foto não é guardada)<input type="file" id="arquivo" accept="image/*,application/pdf"></label>
     <p><button type="button" id="organizar">✨ Cairo, leia e organize os itens e preços</button> <span id="org-st" aria-live="polite">Pode também colar o texto no campo abaixo e tocar aqui.</span></p>
-    <label>Produtos, serviços e preços (um por linha; [Categoria] em linha própria)<textarea name="itens" rows="9" maxlength="30000"></textarea></label>
-    <label>Campanhas e metas de venda<textarea name="campanhas" rows="4" maxlength="3000" placeholder="Promoções do dia ou da semana, pacotes de eventos e itens para oferecer primeiro."></textarea></label>
+    <label>Cardápio ou catálogo com preços (um por linha; [Categoria] em linha própria)<textarea name="itens" rows="9" maxlength="30000"></textarea></label>
+    <label>Promoções, pacotes, condições comerciais e metas de venda<textarea name="campanhas" rows="4" maxlength="3000" placeholder="Promoções do dia ou da semana, pacotes de eventos e itens para oferecer primeiro."></textarea></label>
     <label>Como o Cairo deve atender<textarea name="comportamento" rows="3" maxlength="2000" placeholder="Ex.: seja alegre, chame o cliente pelo nome, sugira primeiro o prato do dia."></textarea></label>
     <label>Descontos e promoções<textarea name="descontos" rows="3" maxlength="2000" placeholder="Ex.: 10% no Pix. Terça, moqueca por R$ 150."></textarea></label>
     <label>WhatsApp que recebe os pedidos (com 55 e DDD)<input name="whatsapp" inputmode="tel" placeholder="5571999999999"></label>
