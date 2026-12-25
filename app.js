@@ -151,6 +151,8 @@ function pedeAudio(txt,sinal,n){
     return new Promise(function(r){setTimeout(r,350)}).then(function(){return pedeAudio(txt,sinal,n-1)});
   });
 }
+/* iPhone (Safari 16.4+): define a rota do áudio. 'playback' devolve a voz ao viva-voz. */
+function sessaoAudio(tipoSessao){try{if(navigator.audioSession)navigator.audioSession.type=tipoSessao}catch(e){}}
 function tocaUrl(url){
   return new Promise(function(ok,erro){
     var vig=setTimeout(function(){erro(new Error('audio_nao_iniciou'))},8000);
@@ -159,6 +161,7 @@ function tocaUrl(url){
       vig=setTimeout(ok,(isFinite(player.duration)?player.duration*1000:15000)+2500);estado('Falando…');$('#cj-orb').classList.add('fala')};
     player.onended=function(){clearTimeout(vig);apresentado=true;ok()};
     player.onerror=function(){clearTimeout(vig);erro(new Error('audio'))};
+    if(!ouvindo)sessaoAudio('playback');
     player.src=url;var pr=player.play();if(pr&&pr.catch)pr.catch(function(e){clearTimeout(vig);erro(e)});
   });
 }
@@ -198,11 +201,11 @@ function novaFala(){
 function mic(){
   if(!SR||ouvindo||ocupado||!aberto||falando)return;calaVoz();
   try{rec=new SR();rec.lang=lang;rec.interimResults=true;rec.continuous=false;var fin='';
-    rec.onstart=function(){falhasMic=0;ouvindo=true;estado('Estou ouvindo…');var o=$('#cj-orb');if(o)o.classList.add('on');var b=$('#cj-mic');if(b)b.classList.add('on')};
+    rec.onstart=function(){sessaoAudio('play-and-record');falhasMic=0;ouvindo=true;estado('Estou ouvindo…');var o=$('#cj-orb');if(o)o.classList.add('on');var b=$('#cj-mic');if(b)b.classList.add('on')};
     rec.onresult=function(e){var t='';for(var i=e.resultIndex;i<e.results.length;i++){t+=e.results[i][0].transcript;if(e.results[i].isFinal)fin=t}var inp=$('#cj-in');if(inp)inp.value=t};
-    rec.onerror=function(e){ouvindo=false;if(e.error!=='no-speech'&&e.error!=='aborted'&&(e.error==='not-allowed'||e.error==='service-not-allowed'||++falhasMic>=3))setTimeout(semVoz,0);var b=$('#cj-mic');if(b)b.classList.remove('on');if(e.error==='not-allowed'||e.error==='service-not-allowed'){conversa=false;var c=$('#cj-conv');if(c)c.classList.remove('on');msg('e','Permita o uso do microfone no navegador para falar com o CAIRO.')}};
-    rec.onend=function(){ouvindo=false;var o=$('#cj-orb');if(o)o.classList.remove('on');estado('Toque para falar');var b=$('#cj-mic');if(b)b.classList.remove('on');var inp=$('#cj-in');var t=(fin||'').trim();if(t&&aberto){if(inp)inp.value='';enviar(t)}else if(conversa&&aberto&&!ocupado)setTimeout(mic,400)};
-    rec.start()}catch(e){ouvindo=false}
+    rec.onerror=function(e){ouvindo=false;sessaoAudio('playback');if(e.error!=='no-speech'&&e.error!=='aborted'&&(e.error==='not-allowed'||e.error==='service-not-allowed'||++falhasMic>=3))setTimeout(semVoz,0);var b=$('#cj-mic');if(b)b.classList.remove('on');if(e.error==='not-allowed'||e.error==='service-not-allowed'){conversa=false;var c=$('#cj-conv');if(c)c.classList.remove('on');msg('e','Permita o uso do microfone no navegador para falar com o CAIRO.')}};
+    rec.onend=function(){ouvindo=false;sessaoAudio('playback');var o=$('#cj-orb');if(o)o.classList.remove('on');estado('Toque para falar');var b=$('#cj-mic');if(b)b.classList.remove('on');var inp=$('#cj-in');var t=(fin||'').trim();if(t&&aberto){if(inp)inp.value='';enviar(t)}else if(conversa&&aberto&&!ocupado)setTimeout(mic,400)};
+    sessaoAudio('auto');rec.start()}catch(e){ouvindo=false;sessaoAudio('playback')}
 }
 function paraMic(){try{rec&&rec.stop()}catch(e){}ouvindo=false;var b=$('#cj-mic');if(b)b.classList.remove('on');var o=$('#cj-orb');if(o)o.classList.remove('on')}
 
