@@ -37,6 +37,8 @@ body.cliente:not(.em-ligacao) footer{margin-top:0}
 .dono .so-dono[hidden]{display:none}
 #cairo-m .ch #editar{font-size:.72rem;border:1px solid #c9a227;border-radius:14px;color:#f3d675;padding:6px 10px;max-width:46%;line-height:1.15;background:transparent}
 select{font:inherit;width:100%;border:1px solid #d1d5db;border-radius:10px;padding:9px;background:#fff}
+body.cliente:not(.em-ligacao) #cairo-m .orb,#cairo-m .orb{background:#c9a227!important;border-color:#f3d675}
+#cairo-m .orb.on{background:#dc2626!important}
 </style>
 </head>
 <body>
@@ -54,15 +56,19 @@ select{font:inherit;width:100%;border:1px solid #d1d5db;border-radius:10px;paddi
   <form method="dialog" id="ficha">
     <label>Nome da sua empresa<input name="nome" maxlength="80" required></label>
     <label>Ramo<select name="ramo"><option>Restaurante</option><option>Loja</option><option>Clínica</option><option>Serviço</option></select></label>
-    <label>Regras e informações<textarea name="sobre" rows="5" maxlength="3000" placeholder="Endereço, horário de funcionamento, formas de pagamento (Pix, cartão), regras de reserva e entrega."></textarea></label>
+    <label>Endereço<input name="endereco" maxlength="200"></label>
+    <label>Horário de funcionamento<input name="horario" maxlength="200"></label>
+    <label>Pagamento, reserva, entrega e outras regras<textarea name="sobre" rows="5" maxlength="3000" placeholder="Pix, cartão, regras de reserva e de entrega."></textarea></label>
     <label>📷 Foto ou PDF do cardápio (só para leitura, a foto não é guardada)<input type="file" id="arquivo" accept="image/*,application/pdf"></label>
     <p><button type="button" id="organizar">✨ Cairo, leia e organize os itens e preços</button> <span id="org-st" aria-live="polite">Pode também colar o texto no campo abaixo e tocar aqui.</span></p>
     <label>Produtos, serviços e preços (um por linha; [Categoria] em linha própria)<textarea name="itens" rows="9" maxlength="30000"></textarea></label>
+    <label>Campanhas e metas de venda<textarea name="campanhas" rows="4" maxlength="3000" placeholder="Promoções do dia ou da semana, pacotes de eventos e itens para oferecer primeiro."></textarea></label>
     <label>Como o Cairo deve atender<textarea name="comportamento" rows="3" maxlength="2000" placeholder="Ex.: seja alegre, chame o cliente pelo nome, sugira primeiro o prato do dia."></textarea></label>
     <label>Descontos e promoções<textarea name="descontos" rows="3" maxlength="2000" placeholder="Ex.: 10% no Pix. Terça, moqueca por R$ 150."></textarea></label>
     <label>WhatsApp que recebe os pedidos (com 55 e DDD)<input name="whatsapp" inputmode="tel" placeholder="5571999999999"></label>
     <div class="linha"><button class="ouro" value="salvar">Salvar</button><button value="cancelar" formnovalidate>Cancelar</button></div>
     <p><button type="button" id="copiar">🎁 Copiar link para presentear (cliente final, sem configuração)</button></p>
+    <p><button type="button" id="divulgar">📣 Divulgar a campanha no WhatsApp</button></p>
     <p><button type="button" id="copiarCliente">🔑 Copiar link do dono (com configuração)</button></p>
   </form>
 </dialog>
