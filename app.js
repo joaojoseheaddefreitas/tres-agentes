@@ -45,7 +45,7 @@ async function descompactar(s) {
 }
 const alterados = () => Object.fromEntries(Object.entries(empresa).filter(([k, v]) => v !== PADROES[tipo][k]));
 // Só o link com ?dono mostra os botões de edição; o do cliente abre limpo.
-const dono = new URLSearchParams(location.search).has('dono');
+let dono = new URLSearchParams(location.search).has('dono');
 const link = async paraDono => `${location.origin}/${tipo}${paraDono ? '?dono' : ''}#c=${await compactar(alterados())}`;
 
 const TELA = {
@@ -53,6 +53,8 @@ const TELA = {
   cairo: { cargo: 'Consultor CAIRO', ver: 'Ver benefícios', chips: ['Como funciona?', 'Perco pedidos no horário de pico', 'Quero testar'] },
   loja: { cargo: 'Consultor de vendas', ver: 'Ver ofertas', chips: ['Quais são as ofertas?', 'Quanto custa?', 'Quero agendar'] }
 };
+const RAMO = { santerini: 'Restaurante', cairo: 'Restaurante', loja: 'Loja' };
+const perfil = () => tipo === 'cairo' && empresa.nome === PADROES.cairo.nome ? 'cairo' : empresa.ramo === 'Restaurante' ? 'santerini' : 'loja';
 const saudacao = () => empresa.nome === PADROES[tipo].nome ? PADROES[tipo].saudacao
   : `Olá! Seja bem-vindo. Aqui é o atendimento de ${empresa.nome}. Como posso ajudar?`;
 
@@ -76,7 +78,7 @@ function acao(rotulo, fn) {
 function whats(resumo) {
   let n = String(empresa.whatsapp || '').replace(/\D/g, '');
   const texto = 'Olá! Conversei com o CAIRO (' + empresa.nome + '). ' + (resumo || 'Gostaria de mais informações.');
-  if (!n) { if (resumo) return copiar(texto, $('#cj-ac button')); return msg('e', dono ? 'O WhatsApp ainda não está cadastrado. Toque em Editar empresa e cardápio.' : 'O WhatsApp ainda não está disponível. Fale com a equipe.'); }
+  if (!n) { if (resumo) return copiar(texto, $('#cj-ac button')); return msg('e', dono ? 'O WhatsApp ainda não está cadastrado. Toque em Configurar / Alimentar Agente.' : 'O WhatsApp ainda não está disponível. Fale com a equipe.'); }
   if (n.length <= 11) n = '55' + n;
   window.open('https://wa.me/' + n + '?text=' + encodeURIComponent(texto), '_blank');
 }
@@ -93,7 +95,7 @@ function aguardar() {
   relogio = setTimeout(() => {
     if (cutucado || ocupado || falando || !emLigacao() || document.hidden || $('#cj-in').value || document.querySelector('dialog[open]')) return;
     cutucado = true; paraMic();
-    const t = { santerini: 'Se quiser, posso sugerir uma entrada e uma bebida para começar. O que você prefere?', cairo: 'Posso mostrar como eu ajudaria no seu horário de pico. O que pesa mais, pedidos ou reservas?', loja: 'Posso ajudar a escolher. O que você está procurando resolver hoje?' }[tipo];
+    const t = { santerini: 'Se quiser, posso sugerir uma entrada e uma bebida para começar. O que você prefere?', cairo: 'Posso mostrar como eu ajudaria no seu horário de pico. O que pesa mais, pedidos ou reservas?', loja: 'Posso ajudar a escolher. O que você está procurando resolver hoje?' }[perfil()];
     msg('a', t); mensagens.push({ de: 'agente', texto: t }); falarTudo(t);
   }, 30000);
 }
@@ -197,10 +199,11 @@ async function enviar(txt) {
   txt = String(txt || '').trim(); if (!txt || ocupado) return;
   destrava(); apresentado = true; cutucado = false; clearTimeout(relogio);
   $('#cj-in').value = ''; calaVoz(); paraMic(); $('#cj-ac').replaceChildren();
+  document.body.classList.add('em-ligacao'); $('#cj-orb').textContent = '🎙️';
   estado('Um instante…'); msg('u', txt); ocupado = true;
   const atual = mensagens, esp = msg('a', '…');
   try {
-    const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo, empresa, mensagens: [...atual, { de: 'cliente', texto: txt }] }), signal: AbortSignal.timeout(30000) });
+    const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: perfil(), empresa, mensagens: [...atual, { de: 'cliente', texto: txt }] }), signal: AbortSignal.timeout(30000) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.texto) throw new Error(j.erro || 'Não consegui responder agora. Tente novamente em instantes.');
     if (atual !== mensagens) return;
@@ -245,11 +248,13 @@ function iniciar() {
   clearTimeout(relogio); calaVoz(); paraMic();
   mensagens = []; apresentado = false; cutucado = false; conversa = false; voz = true; lang = 'pt-BR';
   document.body.dataset.tipo = tipo; document.title = empresa.nome + ' · CAIRO';
-  $('#nome').textContent = empresa.nome; $('#cargo').textContent = TELA[tipo].cargo; $('.dono').hidden = !dono; document.body.classList.add('cliente');
+  $('#nome').textContent = empresa.nome; $('#cargo').textContent = TELA[perfil()].cargo; // O link de cliente (#c= sem ?dono) abre limpo; nos demais o botão de programar fica à vista.
+  $('#editar').hidden = !dono && location.hash.startsWith('#c=');
+  document.body.classList.add('cliente');
   const botao = (texto, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = texto; b.onclick = fn; return b; };
-  $('#sugestoes').replaceChildren(botao('📖 ' + TELA[tipo].ver, mostrarItens), ...TELA[tipo].chips.map(c => botao(c, () => enviar(c))));
+  $('#sugestoes').replaceChildren(botao('📖 ' + TELA[perfil()].ver, mostrarItens), ...TELA[perfil()].chips.map(c => botao(c, () => enviar(c))));
   // Seletor dos 3 agentes: some nos links de presente/cliente (com #c=).
-  $('#agentes').hidden = !dono && location.hash.startsWith('#c=');
+  $('#agentes').hidden = location.hash.startsWith('#c=');
   for (const a of document.querySelectorAll('#agentes a')) {
     const t = a.pathname.slice(1);
     a.href = '/' + t + (dono ? '?dono' : '');
@@ -300,23 +305,59 @@ $('#cj-go').onclick = () => { conversa = false; marcar(); enviar($('#cj-in').val
 $('#cj-in').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('#cj-go').click(); } };
 $('#editar').onclick = () => {
   conversa = false; calaVoz(); paraMic(); clearTimeout(relogio); marcar();
-  for (const campo of ['nome', 'sobre', 'itens', 'whatsapp']) $('#ficha').elements[campo].value = empresa[campo] || '';
+  for (const campo of ['nome', 'ramo', 'sobre', 'itens', 'comportamento', 'descontos', 'whatsapp']) $('#ficha').elements[campo].value = empresa[campo] || '';
   $('#painel').returnValue = ''; $('#painel').showModal();
 };
+async function salvar() {
+  const f = $('#ficha').elements;
+  empresa = Object.fromEntries(['nome', 'ramo', 'sobre', 'itens', 'comportamento', 'descontos', 'whatsapp'].map(c => [c, f[c].value]));
+  empresa.nome = empresa.nome.trim();
+  try { localStorage.setItem(guarda, JSON.stringify(empresa)); } catch {}
+  dono = true;
+  history.replaceState(null, '', await link(true));
+}
 $('#painel').onclose = async () => {
   if ($('#painel').returnValue !== 'salvar') return;
-  const f = $('#ficha').elements;
-  empresa = { nome: f.nome.value.trim(), sobre: f.sobre.value, itens: f.itens.value, whatsapp: f.whatsapp.value };
-  try { localStorage.setItem(guarda, JSON.stringify(empresa)); } catch {}
-  history.replaceState(null, '', await link(true));
-  iniciar();
+  await salvar(); iniciar();
 };
-$('#copiar').onclick = async () => copiar(await link(true), $('#copiar'));
-$('#copiarCliente').onclick = async () => copiar(await link(false), $('#copiarCliente'));
+async function copiarLink(paraDono, botao) {
+  if (!$('#ficha').reportValidity()) return;
+  await salvar(); iniciar();
+  copiar(await link(paraDono), botao);
+}
+$('#copiar').onclick = () => copiarLink(false, $('#copiar'));
+$('#copiarCliente').onclick = () => copiarLink(true, $('#copiarCliente'));
+// O Cairo lê o cardápio (foto, PDF ou texto colado) e preenche o campo de itens.
+async function lerArquivo(f) {
+  const url = d => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = erro; r.readAsDataURL(d); });
+  if (f.type.startsWith('image/')) {
+    const img = await createImageBitmap(f), e = Math.min(1, 1800 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas'); c.width = img.width * e; c.height = img.height * e;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return { mime: 'image/jpeg', dados: c.toDataURL('image/jpeg', .8).split(',')[1] };
+  }
+  if (f.size > 3e6) throw new Error('PDF grande demais (máximo 3 MB). Envie fotos das páginas.');
+  return { mime: 'application/pdf', dados: (await url(f)).split(',')[1] };
+}
+$('#organizar').onclick = async () => {
+  const st = $('#org-st'), campo = $('#ficha').elements.itens, f = $('#arquivo').files[0], b = $('#organizar');
+  if (!f && !campo.value.trim()) return st.textContent = 'Escolha uma foto ou cole o texto primeiro.';
+  b.disabled = true; st.textContent = 'Lendo…';
+  try {
+    const organizar = f ? { arquivo: await lerArquivo(f) } : { texto: campo.value };
+    const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ organizar }), signal: AbortSignal.timeout(60000) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.texto) throw new Error(d.erro || 'Não consegui ler. Tente de novo.');
+    const exemplo = campo.value === PADROES[tipo].itens;
+    campo.value = f && !exemplo && campo.value.trim() ? campo.value.trim() + '\n' + d.texto : d.texto;
+    $('#arquivo').value = ''; st.textContent = 'Pronto. Confira os preços e toque em Salvar.';
+  } catch (e) { st.textContent = e.message; }
+  b.disabled = false;
+};
 document.addEventListener('visibilitychange', () => { if (document.hidden) { conversa = false; marcar(); calaVoz(); paraMic(); } });
 
 async function carregar() {
-  empresa = { ...PADROES[tipo] }; delete empresa.saudacao;
+  empresa = { ramo: RAMO[tipo], comportamento: '', descontos: '', ...PADROES[tipo] }; delete empresa.saudacao;
   try {
     const h = location.hash.match(/^#c=(.+)$/);
     const salvo = h ? await descompactar(h[1]) : JSON.parse(localStorage.getItem(guarda));
